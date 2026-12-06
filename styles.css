@@ -315,15 +315,6 @@ h2 {
 .case-diagram { width: 100%; height: 100%; display: grid; place-items: center; transition: opacity 0.45s ease, filter 0.45s ease; }
 .case-diagram.panelwrap { padding: 2px 4px 0; }
 .panelwrap svg.panel { width: 100%; height: 100%; display: block; }
-.aufchip {
-  flex: 0 0 auto;
-  padding: 3px 7px 2px;
-  border-radius: 6px;
-  background: rgba(238, 203, 31, 0.16);
-  color: var(--accent);
-  font: 600 12px/1 var(--mono);
-  letter-spacing: 0.02em;
-}
 .rauf {
   display: inline-block; margin-right: 7px; padding: 1px 5px; border-radius: 5px;
   background: rgba(238, 203, 31, 0.14); color: var(--accent);
@@ -640,23 +631,6 @@ h2 {
 @media (max-width: 560px) {
   .runfoot { flex-direction: column; gap: 4px; font-size: 11px; }
   .runfoot .dotsep, .runfoot .hint-drag { display: none; }
-  .case-diagram.panelwrap { padding: 2px 4px 0; }
-.panelwrap svg.panel { width: 100%; height: 100%; display: block; }
-.aufchip {
-  flex: 0 0 auto;
-  padding: 3px 7px 2px;
-  border-radius: 6px;
-  background: rgba(238, 203, 31, 0.16);
-  color: var(--accent);
-  font: 600 12px/1 var(--mono);
-  letter-spacing: 0.02em;
-}
-.rauf {
-  display: inline-block; margin-right: 7px; padding: 1px 5px; border-radius: 5px;
-  background: rgba(238, 203, 31, 0.14); color: var(--accent);
-  font: 500 11px var(--mono); vertical-align: 1px;
-}
-.card.is3d .case-diagram { width: 100%; height: 100%; }
   .spinbtn { width: 34px; height: 34px; font-size: 17px; bottom: 8px; }
   .spinbtn.left { left: 8px; }
   .spinbtn.right { right: 8px; }

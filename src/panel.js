@@ -14,6 +14,11 @@
  * Ring order matches the flat map — back, right, front, left, each face read
  * right to left — so the cell mapping is identical to diagram.js.  That means
  * the two pictures can be swapped for each other without relearning anything.
+ *
+ * Below the ring the front wall also shows the row under the last layer, which is
+ * already solved: three stickers of that face's own colour, dimmed.  It is context,
+ * not a question — it says which colour belongs on the side you are looking at, so
+ * the pattern can be lined up against a real cube without guessing.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -30,20 +35,33 @@
 
   // Each wall: the plate edge it hangs from, how far it reaches, and how much it
   // narrows on the way out (the back one shrinks most: it is furthest away).
+  // `rows` is how many rows of that face are shown: the ring, plus for the front
+  // the solved row under it, which says which colour belongs on this side.
   var SIDES = [
-    { key: 'B', ring: [0, 1, 2], a: 'tl', b: 'tr', out: [0, -27], taper: 0.14, light: 0.60 },
-    { key: 'L', ring: [11, 10, 9], a: 'tl', b: 'bl', out: [-33, 8], taper: 0.10, light: 0.86 },
-    { key: 'R', ring: [3, 4, 5], a: 'tr', b: 'br', out: [33, 8], taper: 0.10, light: 0.76 },
-    { key: 'F', ring: [8, 7, 6], a: 'bl', b: 'br', out: [0, 35], taper: -0.04, light: 1.0 }
+    { key: 'B', ring: [0, 1, 2], a: 'tl', b: 'tr', out: [0, -27], taper: 0.14, light: 0.60, rows: 1 },
+    { key: 'L', ring: [11, 10, 9], a: 'tl', b: 'bl', out: [-33, 8], taper: 0.10, light: 0.86, rows: 1 },
+    { key: 'R', ring: [3, 4, 5], a: 'tr', b: 'br', out: [33, 8], taper: 0.10, light: 0.76, rows: 1 },
+    { key: 'F', ring: [8, 7, 6], a: 'bl', b: 'br', out: [0, 35], taper: -0.04, light: 1.0, rows: 2 }
   ];
 
   var INSET = 2.1;    // gap between stickers
   var RADIUS = 4.5;
-  var FALLOFF = 0.34; // how much a wall darkens from the fold to its outer edge
+  var FALLOFF = 0.30; // how much a wall darkens from the fold to its outer edge
+  var CONTEXT = 0.42; // how far the solved row is pushed back, in colour
 
   function hexToRgb(h) {
     var s = h.replace('#', '');
     return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+  }
+
+  // push a colour back toward the page so context rows read as solved, not asked
+  function sky(hex, t) {
+    var c = hexToRgb(hex);
+    var bg = [13, 16, 22];
+    return '#' + [0, 1, 2].map(function (i) {
+      var v = Math.round(c[i] + (bg[i] - c[i]) * t);
+      return ('0' + v.toString(16)).slice(-2);
+    }).join('');
   }
 
   function rgb(c, k) {
@@ -51,8 +69,7 @@
       ',' + Math.round(Math.min(255, c[2] * k)) + ')';
   }
 
-  function add(p, q) { return [p[0] + q[0], p[1] + q[1]]; }
-  function sub(p, q) { return [p[0] - q[0], p[1] - q[1]]; }
+  function add(p, q) { return [p[0] + q[0], p[1] + q[1]]; }  function sub(p, q) { return [p[0] - q[0], p[1] - q[1]]; }
   function mul(p, k) { return [p[0] * k, p[1] * k]; }
   function lerp(p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }
   function len(p) { return Math.sqrt(p[0] * p[0] + p[1] * p[1]) || 1; }
@@ -114,14 +131,19 @@
     // --- the walls ------------------------------------------------------
     var walls = [];
     var back = [];
+    var box = [PLATE.tl, PLATE.tr, PLATE.br, PLATE.bl];
 
     SIDES.forEach(function (side) {
       var a = PLATE[side.a], b = PLATE[side.b];
       var mid = lerp(a, b, 0.5);
-      var a2 = add(add(a, side.out), mul(sub(mid, a), side.taper));
-      var b2 = add(add(b, side.out), mul(sub(mid, b), side.taper));
+      var rows = side.rows || 1;
+      var out = mul(side.out, rows);
+      var a2 = add(add(a, out), mul(sub(mid, a), side.taper));
+      var b2 = add(add(b, out), mul(sub(mid, b), side.taper));
+      box.push(a2, b2);
 
-      function point(u, v) { return lerp(lerp(a, b, u), lerp(a2, b2, u), v); }
+      // v runs 0 at the fold to `rows` at the far edge, one row per cell
+      function point(u, v) { return lerp(lerp(a, b, u), lerp(a2, b2, u), v / rows); }
 
       // one gradient per wall, so it falls off away from the fold
       var gid = 'g' + side.key;
@@ -132,14 +154,20 @@
         '<stop offset="1" stop-color="#000000" stop-opacity="' + FALLOFF + '"/></linearGradient>');
 
       var cells = '';
-      for (var k = 0; k < 3; k++) {
-        var pts = inset([
-          point(k / 3, 0), point((k + 1) / 3, 0),
-          point((k + 1) / 3, 1), point(k / 3, 1)
-        ], INSET);
-        var colour = PALETTE[ring[side.ring[k]]] || '#20242c';
-        cells += '<path d="' + roundPath(pts) + '" fill="' + rgb(hexToRgb(colour), side.light) + '"/>' +
-          '<path d="' + roundPath(pts) + '" fill="url(#' + gid + ')"/>';
+      for (var r = 0; r < rows; r++) {
+        for (var k = 0; k < 3; k++) {
+          var v0 = r / rows, v1 = (r + 1) / rows;
+          var pts = inset([
+            point(k / 3, v0), point((k + 1) / 3, v0),
+            point((k + 1) / 3, v1), point(k / 3, v1)
+          ], INSET);
+          // the ring is the question; the row below it is solved context
+          var colour = r === 0
+            ? (PALETTE[ring[side.ring[k]]] || '#20242c')
+            : sky(PALETTE[side.key], CONTEXT);
+          cells += '<path d="' + roundPath(pts) + '" fill="' + rgb(hexToRgb(colour), side.light) + '"/>' +
+            '<path d="' + roundPath(pts) + '" fill="url(#' + gid + ')"/>';
+        }
       }
       // the fold: a lit lip where the wall turns up from the plate
       var lip = '<path d="M' + fmt(a) + 'L' + fmt(b) + '" stroke="rgba(255,255,255,0.22)" ' +
@@ -153,9 +181,14 @@
     body.push('<g>' + plate.join('') + '</g>');
     body.push('<g>' + walls.join('') + '</g>');
 
-    var box = [43, 81, 214, 158];
-    return '<svg class="panel" viewBox="' + box.join(' ') + '" preserveAspectRatio="xMidYMid meet" ' +
-      'xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Last layer, all four sides">' +
+    var xs = box.map(function (p) { return p[0]; }), ys = box.map(function (p) { return p[1]; });
+    var pad = 4;
+    var viewBox = [
+      Math.min.apply(null, xs) - pad, Math.min.apply(null, ys) - pad,
+      Math.max.apply(null, xs) - Math.min.apply(null, xs) + pad * 2,
+      Math.max.apply(null, ys) - Math.min.apply(null, ys) + pad * 2
+    ].map(function (n) { return Math.round(n * 10) / 10; });
+    return '<svg class="panel" viewBox="' + viewBox.join(' ') + '" preserveAspectRatio="xMidYMid meet" ' +
       '<defs>' + defs.join('') + '</defs>' + body.join('') + '</svg>';
   }
 

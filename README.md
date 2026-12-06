@@ -70,13 +70,17 @@ static server and works the same from `file://` or a host. The multi-file
 2. A case appears — by default the top layer opened out, with the front, left
    and right rows hanging off the sides and the back row above, so all four
    sides are visible at once and the run needs no buttons except `Space`.
-   Every case comes up in any of its four rotations, and when it is turned you
-   are told which AUF to run first (`U'`, `U2`, `U`) before the algorithm.
+   Below the front row sits the solved row underneath it, so the colour that
+   belongs on the side facing you is always on screen.
+   Every case comes up in any of its four rotations, and working out which AUF
+   that rotation needs is part of the exercise — nothing on screen tells you
+   before you have decided. `H` afterwards does.
 3. Run it on your own cube, blind. `Space` for the next case.
 4. After the last one: **"Look at your cube."** If every algorithm went in
    cleanly it is solved. Tell it yes or no and it keeps the score.
 
-`H` reveals the case name and algorithm for the current case.
+`H` reveals the case name and algorithm for the current case, including the AUF
+that rotation needed, so you can check your own reading of it.
 
 ### Why the set ends solved
 
@@ -86,11 +90,13 @@ pool for a case that cancels whatever the previous ones did. A set is re-drawn
 until such a last case exists, which takes a handful of tries with all 21 cases
 available.
 
-This means the algorithms are taken literally. If a case comes up turned, the
-AUF shown with it (`U'`, `U2`, `U`) is part of the sequence — run that first,
-then the algorithm, and add no AUF of your own at the end. If you turn the top
-layer by instinct the cube drifts away from the model and the check at the end
-will say "not solved".
+This means the algorithms are taken literally. If a case comes up turned, its AUF
+(`U'`, `U2`, `U`) is part of the sequence — run that first, then the algorithm, and
+add no AUF of your own at the end. The app does not say that AUF before you run
+the case: recognising which way the layer has to turn is half of the skill being
+trained, so it is yours to work out and the reveal afterwards is the check. If you
+turn the top layer by instinct instead of matching what was drawn, the cube drifts
+away from the model and the check at the end will say "not solved".
 
 ## The 21 cases
 
