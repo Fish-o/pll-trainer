@@ -13,18 +13,23 @@ python3 -m http.server 8000     # or just double-click index.html
 
 ## Deploy
 
-Live at **https://pll-trainer-kappa.vercel.app** — a static deploy of the built
-single file, nothing server-side.
+Live at **https://pll-trainer-kappa.vercel.app**. Source at
+**https://github.com/Fish-o/pll-trainer**.
 
 ```bash
 npm run deploy      # vercel deploy --prod
 ```
 
-`vercel.json` runs `node tools/build.js` on Vercel and serves `dist/`, so every
-deploy ships the one-file build. `dist/` is generated and git-ignored; the
-committed sources are `index.html` + `src/` + `styles.css`. To wire up
-auto-deploy, connect the project to a GitHub repo (`vercel git connect`) and
-pushes to the production branch will rebuild it.
+Static output only, nothing server-side: `vercel.json` runs `node tools/build.js`
+on Vercel and serves `dist/`, so every deploy ships the one-file build.
+`dist/` is generated and git-ignored; the committed sources are `index.html`,
+`styles.css` and `src/`.
+
+**Auto-deploy on push** needs the repo connected in the Vercel dashboard
+(*Project → Settings → Git → Connect Git Repository*), which is a browser
+action — the CLI's `vercel git connect` fails until the Vercel GitHub App has
+access to the repository. Until that is done, `npm run deploy` is the way to
+ship, and it works from any clone with the CLI logged in.
 
 ## Speed
 
