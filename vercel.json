@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node tools/build.js",
+  "installCommand": "echo 'no dependencies to install'",
+  "outputDirectory": "dist",
+  "cleanUrls": true
+}

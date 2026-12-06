@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PLL sheet — preview</title>
+<style>
+  :root { --line: rgba(255,255,255,.08); --muted: #868da0; }
+  body { margin: 0; padding: 28px; background: #08090c; color: #e9ecf2;
+         font: 14px/1.4 -apple-system, "Segoe UI", Inter, sans-serif; }
+  h1 { font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: #868da0;
+       font-weight: 600; margin: 0 0 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+          background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); }
+  .card .thumb { width: 100%; aspect-ratio: 1; }
+  .card .id { font-weight: 650; margin-top: 8px; }
+  .card .shape { font-size: 10.5px; color: var(--muted); min-height: 28px; }
+  .card .alg { font: 400 11px/1.4 ui-monospace, Menlo, monospace; color: #b9c0cf; word-break: break-word; }
+  .err { color: #ef6461; }
+</style>
+</head>
+<body>
+<h1>PLL sheet</h1>
+<div class="grid" id="grid"></div>
+<script src="../src/cube.js"></script>
+<script src="../src/pll.js"></script>
+<script src="../src/diagram.js"></script>
+<script>
+  var grid = document.getElementById('grid');
+  grid.innerHTML = window.PLLKit.cases.map(function (c) {
+    return '<div class="card">' +
+      '<div class="thumb">' + window.Diagram.render(c.ring, { arrows: true, arrowsList: c.arrows }) + '</div>' +
+      '<div class="id">' + c.name + '</div>' +
+      '<div class="shape' + (c.error ? ' err' : '') + '">' + (c.error || c.shape) + '</div>' +
+      '<div class="alg">' + c.alg + '</div>' +
+      '</div>';
+  }).join('');
+</script>
+</body>
+</html>

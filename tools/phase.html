@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;height:100%;background:#07080b}iframe{width:100vw;height:100vh;border:0;display:block}</style>
+<iframe id="f"></iframe>
+<script>
+var go = new URLSearchParams(location.search).get('go') || 'run';
+var f = document.getElementById('f');
+f.src = '../index.html?cb=' + Date.now();
+f.addEventListener('load', function () {
+  var w = f.contentWindow, t = w.PLLTrainer;
+  if (!t) return;
+  setTimeout(function () {
+    if (go === 'flat') { t.settings.view3d = false; t.settings.arrows = false; }
+    if (go !== 'idle') t.start();
+    if (go === 'check' || go === 'result') {
+      for (var i = 0; i < t.app.set.length; i++) t.advance();
+      if (go === 'result') t.verdict(true);
+    }
+    if (go === 'dir2') {
+      for (var j = 0; j < 2; j++) t.advance();
+    }
+    if (go === 'spinctl') {
+      t.app.yaw = 0.95; w.PLLTrainer && w.document.getElementById('cube3d') && 0;
+    }
+    if (go === 'spin') {
+      var b = f.contentDocument.querySelector('.spinbtn.right');
+      if (b) { b.click(); setTimeout(function () { b.click(); }, 320); }
+    }
+    if (go === 'reveal') { w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'h' })); }
+    if (go === 'algs') w.document.querySelector('[data-action="open-algs"]').click();
+    if (go === 'settings') w.document.querySelector('[data-action="open-settings"]').click();
+  }, 60);
+});
+</script>

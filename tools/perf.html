@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>perf</title>
+<style>
+  body { margin: 0; background: #07080b; color: #d8dde6; font: 13px/1.5 ui-monospace, monospace; }
+  #out { position: fixed; inset: 0 auto auto 0; z-index: 9; margin: 0; padding: 10px 14px;
+         background: #000d; white-space: pre; font: inherit; }
+  iframe { border: 0; width: 1280px; height: 900px; }
+</style>
+</head>
+<body>
+<pre id="out">measuring…</pre>
+<iframe id="f"></iframe>
+<script>
+(function () {
+  var f = document.getElementById('f');
+  var src = new URLSearchParams(location.search).get('src') || '../index.html';
+  f.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'perf=' + Date.now();
+  var out = document.getElementById('out');
+  var lines = [];
+  function log() { lines.push([].join.call(arguments, ' ')); out.textContent = lines.join('\n'); }
+  function ms(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+  function bench(fn, n) {
+    n = n || 20;
+    var t0 = performance.now();
+    for (var i = 0; i < n; i++) fn(i);
+    return (performance.now() - t0) / n;
+  }
+
+  f.onload = function () {
+    var W = f.contentWindow, D = f.contentDocument;
+    var T = W.PLLTrainer, P = W.PLLKit;
+
+    /* ---- load ---- */
+    var nav = W.performance.getEntriesByType('navigation')[0] || {};
+    log('url   ' + src);
+    log('load  responseEnd ' + ms(nav.responseEnd || 0) +
+        '  domInteractive ' + ms(nav.domInteractive || 0) +
+        '  DCL ' + ms(nav.domContentLoadedEventEnd || 0) +
+        '  load ' + ms(nav.loadEventEnd || 0));
+    var paints = W.performance.getEntriesByType('paint') || [];
+    log('paint ' + paints.map(function (p) { return p.name + ' ' + ms(p.startTime); }).join('  '));
+    var res = (W.performance.getEntriesByType('resource') || []);
+    log('assets ' + res.length + ' files, ' + ms(res.reduce(function (a, r) { return a + r.duration; }, 0)) + 'ms fetched total');
+    res.forEach(function (r) { log('   ' + r.name.split('/').pop() + ' ' + ms(r.duration)); });
+
+    /* ---- module boot ---- */
+    log('boot  PLL.build(21 cases) ' + ms(bench(function () {
+      P.cases.forEach(function (c) { P.rebuild(c.id, c.rawAlg); });
+    }, 5)) + 'ms');
+
+    /* ---- single svg render ---- */
+    var pres = P.byId.T.presents[0];
+    log('svg   Panel.render  ' + ms(bench(function () { W.Panel.render(pres.ring); }, 40)) +
+        'ms  Cube3D.render ' + ms(bench(function () { W.Cube3D.render(pres.state); }, 40)) +
+        'ms  Diagram.render ' + ms(bench(function () { W.Diagram.render(pres.ring); }, 40)) + 'ms');
+
+    /* ---- set build ---- */
+    log('set   buildSet(20)   ' + ms(bench(function () { P.buildSet(20, P.cases); }, 20)) + 'ms');
+
+    /* ---- a full run step (state change + re-render + layout) ---- */
+    function runStep(n) {
+      var s = T.settings;
+      s.count = n;
+      T.start();
+      D.body.getBoundingClientRect();
+      var t0 = performance.now();
+      for (var i = 1; i < n; i++) {
+        T.advance();
+        D.body.getBoundingClientRect();      // force layout, as a paint would
+      }
+      return (performance.now() - t0) / (n - 1);
+    }
+    runStep(5);                              // warm
+    log('step  advance+render+layout ' + ms(runStep(20)) + 'ms   (per case)');
+
+    /* ---- screens ---- */
+    log('view  result screen (20 minis) ' + ms(bench(function () { T.verdict(true); T.start(); }, 10)) + 'ms');
+    var algsBtn = D.querySelector('[data-action="open-algs"]');
+    var setBtn = D.querySelector('[data-action="open-settings"]');
+    log('view  algorithms drawer  ' + ms(bench(function () {
+      algsBtn.click(); D.querySelector('.drawer').getBoundingClientRect();
+    }, 10)) + 'ms');
+    log('view  settings drawer    ' + ms(bench(function () {
+      setBtn.click(); D.querySelector('.drawer').getBoundingClientRect();
+    }, 10)) + 'ms');
+    // Paint: from issuing a render to the frame that actually contains it,
+    // measured against the same two-frame wait with no render, so the number
+    // says what the render costs rather than what vsync costs.
+    function frameLatency(fn, n) {
+      return new Promise(function (resolve) {
+        var acc = 0, i = 0;
+        (function step() {
+          if (i >= n) { resolve(acc / n); return; }
+          if (fn) fn();
+          var t0 = performance.now();
+          W.requestAnimationFrame(function () {
+            W.requestAnimationFrame(function () { acc += performance.now() - t0; i++; step(); });
+          });
+        })();
+      });
+    }
+    T.settings.count = 20;
+    T.start();
+    var control;
+    frameLatency(null, 12).then(function (c) {
+      control = c;
+      log('paint control (no render) ' + ms(control) + 'ms');
+      return ['panel', 'flat', 'cube'].reduce(function (chain, view) {
+        return chain.then(function () {
+          T.settings.view = view;
+          T.start();
+          return frameLatency(function () { T.advance(); }, 10).then(function (t) {
+            log('paint ' + (view + '          ').slice(0, 9) + ' ' + ms(t) + 'ms   delta ' + ms(t - control) + 'ms');
+          });
+        });
+      }, Promise.resolve());
+    }).then(function () { log('done'); });
+  };
+})();
+</script>
+</body>
+</html>
