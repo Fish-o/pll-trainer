@@ -1,5 +1,7 @@
 # PLL Trainer
 
+**https://pll-trainer-kappa.vercel.app** · a static app, no accounts, no server.
+
 A recognition trainer for the last step of CFOP. It flashes one PLL case at a
 time, you recognise it, run the algorithm on your cube without looking, and
 after the last case the cube lands back on solved so you can check yourself.
