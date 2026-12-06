@@ -32,7 +32,7 @@
   // narrows on the way out (the back one shrinks most: it is furthest away).
   var SIDES = [
     { key: 'B', ring: [0, 1, 2], a: 'tl', b: 'tr', out: [0, -27], taper: 0.14, light: 0.60 },
-    { key: 'L', ring: [9, 10, 11], a: 'tl', b: 'bl', out: [-33, 8], taper: 0.10, light: 0.86 },
+    { key: 'L', ring: [11, 10, 9], a: 'tl', b: 'bl', out: [-33, 8], taper: 0.10, light: 0.86 },
     { key: 'R', ring: [3, 4, 5], a: 'tr', b: 'br', out: [33, 8], taper: 0.10, light: 0.76 },
     { key: 'F', ring: [8, 7, 6], a: 'bl', b: 'br', out: [0, 35], taper: -0.04, light: 1.0 }
   ];
@@ -159,5 +159,5 @@
       '<defs>' + defs.join('') + '</defs>' + body.join('') + '</svg>';
   }
 
-  return { render: render, PALETTE: PALETTE };
+  return { render: render, PALETTE: PALETTE, SIDES: SIDES, PLATE: PLATE };
 });

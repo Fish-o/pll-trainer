@@ -17,7 +17,7 @@ var os = require('os');
 var cp = require('child_process');
 
 var ROOT = path.join(__dirname, '..');
-var FILES = ['src/cube.js', 'src/pll.js'];
+var FILES = ['src/cube.js', 'src/pll.js', 'src/panel.js'];
 
 var MUTATIONS = [
   {
@@ -79,6 +79,18 @@ var MUTATIONS = [
     file: 'src/pll.js',
     find: "      if (CK.aufFixes(diagram) >= 0) throw new Error('that algorithm does not permute the last layer');",
     replace: ''
+  },
+  {
+    name: 'the left wall drawn in the wrong direction (the bug that shipped)',
+    file: 'src/panel.js',
+    find: "{ key: 'L', ring: [11, 10, 9], a: 'tl', b: 'bl'",
+    replace: "{ key: 'L', ring: [9, 10, 11], a: 'tl', b: 'bl'"
+  },
+  {
+    name: 'the back wall drawn in the wrong direction',
+    file: 'src/panel.js',
+    find: "{ key: 'B', ring: [0, 1, 2], a: 'tl', b: 'tr'",
+    replace: "{ key: 'B', ring: [2, 1, 0], a: 'tl', b: 'tr'"
   },
   {
     name: 'corner/edge parity check bypassed in the state solver',

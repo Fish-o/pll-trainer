@@ -23,6 +23,10 @@
 
 var CK = require('../src/cube.js');
 var PLL = require('../src/pll.js');
+var Panel = require('../src/panel.js');
+global.window = global.window || {};
+require('../src/diagram.js');
+var Diagram = global.window.Diagram;
 
 /* ------------------------------------------------------------------ harness */
 
@@ -614,6 +618,124 @@ section('8. The guard: bad input can never be drawn');
   ok(!other.error, 'a legal PLL algorithm is accepted');
   ok(other.key === PLL.cases.filter(function (c) { return c.id === 'Ua'; })[0].key,
     'the wrong case brings the same canonical key, so the app can spot the collision');
+})();
+
+/* ------------------------------------------------- 9. the renderers ----- */
+
+/*
+ * Everything above checks the DATA: the ring array, the state, the algorithm.
+ * None of it looks at where a renderer puts those stickers on screen, which is
+ * the thing a person actually sees.  A renderer maps ring indices to screen
+ * cells with hand-written constants, and if one of those constants is backwards
+ * the picture is a mirror of a legal state — i.e. a pattern no cube can be in.
+ *
+ * So: derive where each sticker belongs from its 3-D position (a top view has
+ * screen right = +x, screen down = +z), compare that with the table the
+ * renderer uses, and then rebuild the state the picture actually shows.
+ */
+(function () {
+  section('9. The renderers put stickers where the physics says');
+
+  var MAP_SIDES = { tl: [-1, -1], tr: [1, -1], br: [1, 1], bl: [-1, 1] };
+
+  // the screen slot of every ring sticker, from geometry alone
+  var slots = CK.RING.map(function (f) {
+    var g = CK.geom[f];
+    var face = g.n[0] ? (g.n[0] > 0 ? 'R' : 'L')
+      : g.n[1] ? (g.n[1] > 0 ? 'U' : 'D')
+        : (g.n[2] > 0 ? 'F' : 'B');
+    return { face: face, u: g.p[0], v: g.p[2] };
+  });
+  function slotOf(face, u, v) {
+    for (var i = 0; i < 12; i++) {
+      if (slots[i].face === face && slots[i].u === u && slots[i].v === v) return i;
+    }
+    return -1;
+  }
+
+  // what each wall should draw, cell by cell, from corner a to corner b
+  function expected(wall) {
+    var a = MAP_SIDES[wall.a], b = MAP_SIDES[wall.b];
+    var want = [];
+    for (var k = 0; k < 3; k++) {
+      var t = (k + 0.5) / 3;
+      var u = Math.round(a[0] + (b[0] - a[0]) * t);
+      var v = Math.round(a[1] + (b[1] - a[1]) * t);
+      want.push(slotOf(wall.key, u, v));
+    }
+    return want;
+  }
+
+  Panel.SIDES.forEach(function (wall) {
+    var want = expected(wall);
+    eq(wall.ring.join(','), want.join(','),
+      'the ' + wall.key + ' wall draws the stickers that are in those screen cells');
+  });
+  eq(Panel.SIDES.length, 4, 'the panel renderer has four walls');
+
+  // The picture the panel actually draws, for every presentation.
+  var panel = Panel;
+  {
+    var impossible = [];
+    PLL.cases.forEach(function (c) {
+      c.presents.forEach(function (p) {
+        var s = CK.SOLVED.slice();
+        panel.SIDES.forEach(function (wall) {
+          var a = MAP_SIDES[wall.a], b = MAP_SIDES[wall.b];
+          for (var k = 0; k < 3; k++) {
+            var t = (k + 0.5) / 3;
+            var u = Math.round(a[0] + (b[0] - a[0]) * t);
+            var v = Math.round(a[1] + (b[1] - a[1]) * t);
+            s[CK.RING[slotOf(wall.key, u, v)]] = p.ring[wall.ring[k]];
+          }
+        });
+        if (!CK.isPLLState(s)) impossible.push(c.id + ' ' + (p.aufLabel || 'no AUF'));
+      });
+    });
+    eq(impossible.length, 0, 'every picture the panel draws is a state a real cube can be in',
+      impossible.length ? 'impossible: ' + impossible.slice(0, 6).join(', ') : '');
+  }
+
+  // The flat diagram places stickers by slot instead of by wall, so the test
+  // is different: paint a picture and check that each edge cell ends up with
+  // the colour of the sticker that actually belongs in that screen slot.
+  var probe = ['B', 'R', 'F', 'L', 'B', 'R', 'F', 'L', 'B', 'R', 'F', 'L'];
+  var svg = Diagram.render(probe, { arrows: false });
+  var rects = (svg.match(/<rect[^>]*>/g) || []).map(function (tag) {
+    var at = function (name) { var m = tag.match(new RegExp(name + '="([-0-9.]+)"')); return m ? parseFloat(m[1]) : null; };
+    var fill = tag.match(/fill="([^"]+)"/);
+    return { x: at('x'), y: at('y'), fill: fill ? fill[1] : null };
+  });
+  var CC = 88, GAP = 6, PAD = 12;
+  var edges = [
+    { name: 'n', cell: [1, 0], ring: 1, face: 'B', u: 0, v: -1 },
+    { name: 'e', cell: [2, 1], ring: 4, face: 'R', u: 1, v: 0 },
+    { name: 's', cell: [1, 2], ring: 7, face: 'F', u: 0, v: 1 },
+    { name: 'w', cell: [0, 1], ring: 10, face: 'L', u: -1, v: 0 }
+  ];
+  edges.forEach(function (e) {
+    var x = PAD + e.cell[0] * (CC + GAP), y = PAD + e.cell[1] * (CC + GAP);
+    var hit = rects.filter(function (r) {
+      return r.fill && Math.abs(r.x - x) <= 2 && Math.abs(r.y - y) <= 2;
+    })[0];
+    var want = Diagram.PALETTE[probe[e.ring]];
+    ok(!!hit && hit.fill === want,
+      'the flat ' + e.name + ' edge cell is painted with the sticker that belongs there',
+      hit ? 'got ' + hit.fill + ' want ' + want : 'no cell painted at ' + x + ',' + y);
+    eq(slotOf(e.face, e.u, e.v), e.ring, 'and that slot is where geometry puts that sticker');
+  });
+
+  // Corner cells: the flat renderer emits them as two triangles, in the order
+  // north-west, north-east, south-east, south-west, each as (horizontal, vertical).
+  var pairs = [[0, 11], [2, 3], [6, 5], [8, 9]];
+  pairs.forEach(function (pair, k) {
+    var p0 = slotOf(['B', 'B', 'F', 'F'][k], [[-1, -1], [1, -1], [1, 1], [-1, 1]][k][0], [[-1, -1], [1, -1], [1, 1], [-1, 1]][k][1]);
+    eq(p0, pair[0], 'corner cell ' + 'nw,ne,se,sw'.split(',')[k] + ' is anchored on its back-or-front sticker');
+  });
+  eq(slotOf('L', -1, -1), 11, 'the north-west corner pairs ring[0] with ring[11]');
+  eq(slotOf('R', 1, -1), 3, 'the north-east corner pairs ring[2] with ring[3]');
+  eq(slotOf('R', 1, 1), 5, 'the south-east corner pairs ring[6] with ring[5]');
+  eq(slotOf('L', -1, 1), 9, 'the south-west corner pairs ring[8] with ring[9]');
 })();
 
 /* ------------------------------------------------------------- summary */

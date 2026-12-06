@@ -1,0 +1,17 @@
+pll-validator — is this last-layer picture a state a real cube can reach?
+
+  group                     group facts: 288 states, 72 AUF classes, how the 21
+                            cases partition it
+  cases [--rings]           the 21 cases, optionally as 12-letter pictures
+  ring <12 letters>         legality + which case + which AUF
+  layout [panel|geometry]   compare a renderer's wall table with the physics
+  picture <12> [--layout X] does the picture as DRAWN show a reachable state?
+  audit                     all 84 pictures, through the correct layout and
+                            through the one src/panel.js actually uses
+  chart <file>              rings from an outside source, one 'Id RING' per line
+
+Letters: U R F D L B.  A ring is the twelve side stickers of the top layer,
+clockwise from the back row: back left-to-right, right top-to-bottom, front
+right-to-left, left bottom-to-top.
+
+Exit status 1 means "no cube can be in that state".

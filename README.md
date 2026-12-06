@@ -147,6 +147,40 @@ tools/phase.html    drives the app into any phase for screenshots
 dist/pll-trainer.html  built single file (generated, not edited)
 ```
 
+## The validator (Rust)
+
+`validator/` is a second, independent implementation of the cube — cubie model,
+move permutations computed by rotating 3-D positions (no hand-written tables),
+the last-layer group, the case classes, and a reader that decides whether a
+*drawing* is a state a cube can be in. It has no dependencies.
+
+```bash
+cd validator
+cargo test                                  # 9 exhaustive tests, 0.01s
+cargo run --release -- group                # 288 states, 72 classes, the partition
+cargo run --release -- ring FRBRBLBFFLLR    # is this picture real, and which case
+cargo run --release -- layout panel         # do the walls put stickers where physics does
+cargo run --release -- picture <ring> --layout panel
+cargo run --release -- audit                # all 84 pictures through each layout
+```
+
+Its whole point is the last three commands: the JavaScript proof compares the app
+with itself, but this asks whether what is *drawn* is reachable — sticker
+multiset, corner twists, edge flips, and the parities of the corner and edge
+permutations.
+
+### What it found
+
+`src/panel.js` drew the left wall top-to-bottom as `ring[9], ring[10], ring[11]`,
+but in a top view `ring[11]` is the top sticker and `ring[9]` the bottom one. The
+wall was mirrored, so the picture on screen was not the state the app held:
+**56 of the 84 pictures were states no cube can reach** (mixed corner/edge
+parity, or a corner cell showing two stickers that never share a cubie). Only the
+28 whose left wall happened to be symmetric survived. Fixed by drawing
+`[11, 10, 9]`; `tools/proof.js` section 9 now derives every wall from
+`cube.geom` and fails if a renderer disagrees, and `tools/mutations.js` reverses
+the wall again to prove the check has teeth.
+
 ## Mathematics
 
 Four layers, from cheapest to most convincing:

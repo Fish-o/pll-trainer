@@ -11,6 +11,8 @@
     "proof": "node tools/proof.js",
     "audit": "node tools/audit-chart.js",
     "mutations": "node tools/mutations.js",
-    "test": "node tools/verify.js && node tools/proof.js && node tools/audit-chart.js"
+    "test": "node tools/verify.js && node tools/proof.js && node tools/audit-chart.js",
+    "validator": "cargo run --release --quiet --manifest-path validator/Cargo.toml --",
+    "validator:test": "cargo test --release --manifest-path validator/Cargo.toml"
   }
 }

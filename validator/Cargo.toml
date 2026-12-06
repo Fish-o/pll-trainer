@@ -1,0 +1,16 @@
+[package]
+name = "pll-validator"
+version = "1.0.0"
+edition = "2021"
+description = "An independent validator for PLL patterns: is this picture a state a real cube can reach?"
+
+[[bin]]
+name = "pll-validator"
+path = "src/main.rs"
+
+[lib]
+name = "pll_validator"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 2
