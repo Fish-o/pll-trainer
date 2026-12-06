@@ -287,6 +287,7 @@
       '<div class="screen run">' +
         '<div class="runbar">' +
           '<div class="pills">' + pills + '</div>' +
+          (c.aufLabel ? '<div class="aufchip" title="Turn the top layer this far before the algorithm">' + esc(c.aufLabel) + '</div>' : '') +
           '<div class="clock">0:00.0</div>' +
           '<div class="counter"><b>' + (ui.idx + 1) + '</b><span>/</span>' + total + '</div>' +
         '</div>' +

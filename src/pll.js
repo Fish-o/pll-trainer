@@ -96,6 +96,9 @@
       out.diagramState = diagram;
       var problem = CK.pllProblem(diagram);
       if (problem) throw new Error(problem);
+      // An algorithm that leaves the last layer solved is not a case: it would
+      // draw a solved picture and the drill would teach nothing.
+      if (CK.aufFixes(diagram) >= 0) throw new Error('that algorithm does not permute the last layer');
       // ... and the state it produces from solved, for round-trip checking.
       out.producedState = CK.applyMoves(CK.SOLVED, norm.moves);
       out.ring = CK.ringOf(diagram);

@@ -147,9 +147,72 @@ tools/phase.html    drives the app into any phase for screenshots
 dist/pll-trainer.html  built single file (generated, not edited)
 ```
 
-`node tools/verify.js` checks the cube model against known identities
-(`(R U R' U')^6 = I`, sticker cycles, `R M' L' = x`), asserts every algorithm
-solves the state it was built from, that every derived diagram is a legal
-last-layer permutation, and that all 21 are distinct up to AUF. All 84
-presentations (21 cases × 4 rotations) are checked to end exactly solved when
-their AUF is followed by their algorithm.
+## Mathematics
+
+Four layers, from cheapest to most convincing:
+
+| | |
+| --- | --- |
+| `node tools/verify.js` | smoke test, ~1s: the model's known identities and the 21 cases are well formed |
+| `node tools/proof.js` | 3020 exhaustive checks (below) |
+| `node tools/audit-chart.js` | the table against a printed PLL chart that neither I nor the app wrote |
+| `node tools/mutations.js` | plants 11 real bugs and requires the suite to catch every one |
+
+`npm test` runs verify, proof and the chart audit.
+
+**What `tools/proof.js` establishes, not by spot-checking but by enumerating:**
+
+- *The model.* Every move is a bijection of the 54 stickers with order dividing
+  4, face turns move exactly 20 stickers and leave the centres alone, slices move
+  12, whole-cube turns move 52. Six sticker cycles read off a physical cube are
+  the only outside assumption (they pin the handedness); from them follow
+  `(R U R' U')^6 = I`, `(R U)^105 = I`, Sune order 6, `R M' L' = x`, and the
+  corner/edge parity law.
+- *The group.* The 21 algorithms and their inverses generate exactly 288 states,
+  and those 288 are exactly the pairs of corner and edge permutations of equal
+  parity — 24 × 24 / 2. So the algorithm set is complete for the last layer.
+  The 288 divide into 72 four-element AUF classes.
+- *The partition.* Taking a case to be everything one algorithm finishes with any
+  AUF before it and any AUF after it — `{U^a · A⁻¹ · U^b (solved)}` — the 21
+  cases are pairwise disjoint and cover all 284 states that are not solved up to
+  AUF. Nothing is counted twice and nothing is missing.
+- *Every picture.* All 84 (21 cases × 4 rotations): a legal PLL state; three
+  stickers of each side colour and none of the top colour; the two stickers of
+  every corner cell sit on one cubie with perpendicular normals and **the same
+  handedness for all four corners**, which is what rules out a mirror image, i.e.
+  a pattern no physical cube can show; and the literal instruction the screen
+  shows (`U'` plus the algorithm, parsed from the printed strings) solves that
+  exact state to a solved cube.
+- *Recognition.* All 84 pictures are distinct and no picture belongs to two
+  cases, so a picture always means exactly one case.
+- *The set loop.* Over the full pool at 8 set sizes, every one of 231 small pools
+  (21 singletons + 210 pairs) and single-case pools, every returned set has the
+  requested length, uses only pool cases, replays from solved to exactly the end
+  state the app reports, and never claims to close the loop unless it does. The
+  end state is re-checked with `isSolved`, deliberately not with the `aufFixes`
+  helper the builder itself uses.
+- *The guard.* Nine kinds of bad algorithm are refused and never drawn.
+
+**What it does not establish.** That the algorithms are the ones you personally
+want (they are taken from published sheets and their *labels* are cross-checked
+against a printed chart, 21/21 under the same colour convention), that the
+22nd-century naming of Ja/Jb and Ra/Rb is the convention you learned, or
+anything about how the app looks.
+
+**The chart audit.** `tools/audit-chart.js` reads the 21 rings out of
+`/tmp/pllresearch/ref_rings.json` (a printed chart nobody here wrote), turns
+each into a cube state, and asks which of the app's case classes that state
+belongs to: 21/21 match the label printed on the chart, under one single reading
+of the ring for the whole chart. That is the only check in the project with an
+outside oracle; the rest compare the app with itself.
+
+**Mutation testing.** A suite that cannot fail proves nothing, so
+`tools/mutations.js` copies the tree and breaks it: inverted turn direction,
+unrotated normals, wrong ring face order, mirrored ring, swapped corner slots, a
+table label swapped between cases, the AUF dropped, the AUF reversed, a builder
+that lies about closing, the guard removed, `aufFixes` stubbed. All 11 are
+caught. Writing this test found a real hole: the set-builder section had been
+judging "solved" with `CK.aufFixes`, the same helper the builder uses, so a bug
+in that helper would have hidden behind it. It now uses `isSolved` on the four
+turns of the state.
+```
